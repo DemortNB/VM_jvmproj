@@ -1,0 +1,22 @@
+cmake_minimum_required(VERSION 3.10)
+project(mjvm CXX)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+add_compile_options(-Wall -Wextra -Wpedantic)
+
+add_executable(mjvm src/main.cpp src/loader.cpp src/verifier.cpp src/vm.cpp src/disasm.cpp src/heap.cpp)
+add_executable(mjasm tools/mjasm.cpp src/loader.cpp src/verifier.cpp)
+target_include_directories(mjasm PRIVATE src)
+
+enable_testing()
+add_test(NAME examples COMMAND ${CMAKE_COMMAND} -E env ASM_FIXTURE_FLAG=--unchecked ${CMAKE_SOURCE_DIR}/tests/run_tests.sh $<TARGET_FILE:mjvm> $<TARGET_FILE:mjasm>)
+add_test(NAME memory COMMAND ${CMAKE_COMMAND} -E env ASM_FIXTURE_FLAG=--unchecked ${CMAKE_SOURCE_DIR}/tests/run_memory_tests.sh $<TARGET_FILE:mjvm> $<TARGET_FILE:mjasm>)
+
+add_executable(gc_relocation_tests tests/gc_relocation.cpp src/heap.cpp)
+target_include_directories(gc_relocation_tests PRIVATE src)
+add_test(NAME gc_relocation COMMAND gc_relocation_tests)
+add_test(NAME verifier COMMAND ${CMAKE_COMMAND} -E env ASM_FIXTURE_FLAG=--unchecked ${CMAKE_SOURCE_DIR}/tests/run_verifier_tests.sh $<TARGET_FILE:mjvm> $<TARGET_FILE:mjasm>)
+add_test(NAME tools COMMAND ${CMAKE_SOURCE_DIR}/tests/run_tools_tests.sh $<TARGET_FILE:mjvm> $<TARGET_FILE:mjasm>)
